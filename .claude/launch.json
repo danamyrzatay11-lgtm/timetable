@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tabletime",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["server.py"],
+      "port": 3001,
+      "cwd": "/Users/danamyrzatay/Documents/tabletime",
+      "env": {
+        "PYTHONPATH": "/Users/danamyrzatay/Library/Python/3.9/lib/python/site-packages"
+      }
+    }
+  ]
+}

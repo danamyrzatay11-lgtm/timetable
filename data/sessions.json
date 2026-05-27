@@ -1,0 +1,32 @@
+[
+  {
+    "id": "1779881000194zkm5m",
+    "status": "scheduled",
+    "date": "2026-05-28",
+    "group": "Группа 1",
+    "startTime": "10:00",
+    "endTime": "12:00",
+    "topic": "Введение в вайбкодинг",
+    "staffId": "staff-3",
+    "staffIds": [
+      "staff-1",
+      "staff-3"
+    ]
+  },
+  {
+    "id": "1779884490700mhi30",
+    "status": "scheduled",
+    "date": "2026-06-01",
+    "startTime": "10:00",
+    "endTime": "17:00",
+    "group": "Группа А",
+    "topic": "Группа А",
+    "staffId": "staff-4",
+    "staffIds": [
+      "staff-1",
+      "staff-2",
+      "staff-3",
+      "staff-4"
+    ]
+  }
+]

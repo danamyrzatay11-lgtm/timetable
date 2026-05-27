@@ -1,0 +1,30 @@
+[
+  {
+    "id": "staff-1",
+    "name": "Инженер 1",
+    "role": "engineer",
+    "ratePerSession": 5000,
+    "password": "1234"
+  },
+  {
+    "id": "staff-2",
+    "name": "Инженер 2",
+    "role": "engineer",
+    "ratePerSession": 5000,
+    "password": "1234"
+  },
+  {
+    "id": "staff-3",
+    "name": "Коуч 1",
+    "role": "coach",
+    "ratePerSession": 7000,
+    "password": "1234"
+  },
+  {
+    "id": "staff-4",
+    "name": "Коуч 2",
+    "role": "coach",
+    "ratePerSession": 7000,
+    "password": "1234"
+  }
+]
