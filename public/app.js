@@ -455,7 +455,7 @@ function renderStaffTab() {
           ${m.name}
           ${m.isReserve ? '<span class="reserve-badge">Запасной</span>' : ''}
         </div>
-        <div class="sm-rate">${roleLabel(m.role)} · ${fmtMoney(m.ratePerSession)} за занятие</div>
+        <div class="sm-rate">${roleLabel(m.role)} · ${fmtMoney(m.ratePerSession)} за занятие${m.phone ? ` · 📱 ${m.phone}` : ''}</div>
       </div>
       <div class="sm-actions">
         <button class="btn btn-sm btn-ghost" data-action="edit-staff" data-id="${m.id}">✏️</button>
@@ -682,6 +682,11 @@ function staffForm(member) {
         <input class="form-input" type="text" name="password" value="" placeholder="${member ? 'Оставьте пустым' : '1234'}">
       </div>
       <div class="form-group">
+        <label class="form-label">Номер WhatsApp</label>
+        <input class="form-input" type="tel" name="phone" value="${member ? member.phone||'' : ''}" placeholder="77001234567">
+        <div style="font-size:.75rem;color:var(--muted);margin-top:4px">Без + и пробелов — для уведомлений о расписании</div>
+      </div>
+      <div class="form-group">
         <label class="checkbox-item" style="border:none;padding:0;gap:10px">
           <input type="checkbox" name="isReserve" value="1" ${member && member.isReserve ? 'checked' : ''}>
           <span>Запасной сотрудник <span style="font-size:.75rem;color:var(--muted)">(привлекается при форс-мажоре)</span></span>
@@ -743,6 +748,39 @@ function groupForm(group) {
 }
 
 // ── WhatsApp ──────────────────────────────────────────────────────────────
+function notifyStaffWhatsApp(session, staffIds) {
+  const assigned = S.staff.filter(m => staffIds.includes(m.id) && m.phone);
+  if (!assigned.length) return;
+  const appUrl = window.location.origin;
+  const makeMsg = (name) => [
+    `📅 ${name}, у вас новое занятие!`,
+    '',
+    `🏫 Группа: ${session.group}`,
+    `📆 Дата: ${formatDate(session.date)}`,
+    `⏰ Время: ${session.startTime}–${session.endTime}`,
+    session.topic && session.topic !== session.group ? `📚 Тема: ${session.topic}` : '',
+    '',
+    `👉 Расписание: ${appUrl}`,
+  ].filter(Boolean).join('\n');
+
+  const btns = assigned.map(m => `
+    <a href="https://wa.me/${m.phone}?text=${encodeURIComponent(makeMsg(m.name))}"
+       target="_blank" rel="noopener"
+       class="btn btn-success" style="justify-content:center;text-decoration:none;display:flex">
+      📱 Уведомить ${m.name}
+    </a>`).join('');
+
+  openModal(`
+    <h2>📱 Уведомить сотрудников</h2>
+    <p style="color:var(--muted);font-size:.88rem;margin-bottom:16px">
+      Нажмите — откроется WhatsApp с готовым сообщением для каждого:
+    </p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">${btns}</div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" data-action="close-modal">Закрыть</button>
+    </div>`);
+}
+
 function sendWhatsApp(session, staffName, commentText) {
   if (!S.whatsapp) return;
   const msg = [
@@ -978,14 +1016,17 @@ async function handleSessionSubmit(e) {
   const staffIds = [...form.querySelectorAll('input[name="staffId"]:checked')].map(cb => cb.value);
   const payload = { ...data, staffIds, topic: data.topic || data.group };
 
+  let savedSession;
   if (form.dataset.id) {
-    await api.put(`/api/sessions/${form.dataset.id}`, payload);
+    savedSession = await api.put(`/api/sessions/${form.dataset.id}`, payload);
     toast('Занятие обновлено');
   } else {
-    await api.post('/api/sessions', payload);
+    savedSession = await api.post('/api/sessions', payload);
     toast('Занятие создано');
   }
-  closeModal(); await reload();
+  closeModal();
+  await reload();
+  notifyStaffWhatsApp(savedSession, staffIds);
 }
 
 async function handleStaffSubmit(e) {
