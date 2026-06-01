@@ -60,7 +60,8 @@ def register():
 
     config = read('config.json')
     default_rate = config.get('defaultRateEngineer', 5000) if role == 'engineer' else config.get('defaultRateCoach', 7000)
-    member = {'id': uid(), 'name': name, 'role': role, 'ratePerSession': default_rate, 'password': password}
+    phone = data.get('phone', '').strip()
+    member = {'id': uid(), 'name': name, 'role': role, 'ratePerSession': default_rate, 'phone': phone, 'password': password}
     staff.append(member)
     write('staff.json', staff)
     return jsonify({'ok': True, 'user': safe_member(member)})

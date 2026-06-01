@@ -207,6 +207,11 @@ function renderRegisterForm() {
             <input class="form-input" type="text" name="name" placeholder="Алия Нурова" required autocomplete="name">
           </div>
           <div class="form-group">
+            <label class="form-label">Номер WhatsApp</label>
+            <input class="form-input" type="tel" name="phone" placeholder="77001234567" required autocomplete="tel">
+            <div style="font-size:.75rem;color:var(--muted);margin-top:4px">Без + и пробелов — администратор будет уведомлять вас через WhatsApp</div>
+          </div>
+          <div class="form-group">
             <label class="form-label">Придумайте пароль</label>
             <input class="form-input" type="password" name="password" placeholder="Минимум 4 символа" required autocomplete="new-password">
           </div>
@@ -971,6 +976,7 @@ async function handleRegisterSubmit(e) {
   const res = await api.post('/api/register', {
     role: form.dataset.role,
     name: data.name.trim(),
+    phone: data.phone.trim(),
     password: data.password,
   });
 
