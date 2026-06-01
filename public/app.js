@@ -59,6 +59,26 @@ const api = {
   async del(url) { return (await fetch(url, {method:'DELETE'})).json(); }
 };
 
+// ── Session persistence ───────────────────────────────────────────────────
+const SESSION_KEY = 'tt_session';
+const SESSION_TTL = 24 * 60 * 60 * 1000; // 24 часа
+
+function saveSession(user) {
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ user, ts: Date.now() }));
+}
+function clearSession() {
+  localStorage.removeItem(SESSION_KEY);
+}
+function loadSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const { user, ts } = JSON.parse(raw);
+    if (Date.now() - ts > SESSION_TTL) { clearSession(); return null; }
+    return user;
+  } catch { return null; }
+}
+
 // ── State ─────────────────────────────────────────────────────────────────
 let S = {
   view: 'welcome',        // 'welcome' | 'login' | 'staff' | 'admin'
@@ -863,6 +883,7 @@ async function handleClick(e) {
     case 'logout':
       S.user = null;
       S.view = 'welcome';
+      clearSession();
       render();
       break;
     case 'tab':
@@ -952,6 +973,7 @@ async function handleLoginSubmit(e) {
   }
   S.user = res.user;
   S.view = res.user.role === 'admin' ? 'admin' : 'staff';
+  saveSession(res.user);
   render();
 }
 
@@ -989,6 +1011,7 @@ async function handleRegisterSubmit(e) {
   await loadAll();
   S.user = res.user;
   S.view = 'staff';
+  saveSession(res.user);
   render();
   toast('Добро пожаловать, ' + res.user.name + '!');
 }
@@ -1078,4 +1101,11 @@ async function handleSettingsSubmit(e) {
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────
-loadAll().then(render);
+loadAll().then(() => {
+  const saved = loadSession();
+  if (saved) {
+    S.user = saved;
+    S.view = saved.role === 'admin' ? 'admin' : 'staff';
+  }
+  render();
+});
