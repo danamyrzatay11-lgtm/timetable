@@ -1051,7 +1051,10 @@ async function handleSessionSubmit(e) {
   }
   closeModal();
   await reload();
-  notifyStaffWhatsApp(savedSession, staffIds);
+  const today = new Date().toISOString().slice(0, 10);
+  if (savedSession.date >= today) {
+    notifyStaffWhatsApp(savedSession, staffIds);
+  }
 }
 
 async function handleStaffSubmit(e) {
