@@ -7,8 +7,18 @@ from flask import Flask, request, jsonify, send_from_directory
 
 app = Flask(__name__, static_folder='public', static_url_path='')
 
-DATA = os.environ.get('DATA_DIR', os.path.join(os.path.dirname(__file__), 'data'))
+_DEFAULT_DATA = os.path.join(os.path.dirname(__file__), 'data')
+DATA = os.environ.get('DATA_DIR', _DEFAULT_DATA)
 os.makedirs(DATA, exist_ok=True)
+
+# При первом запуске с Volume — скопировать дефолтные файлы если их ещё нет
+if DATA != _DEFAULT_DATA:
+    import shutil
+    for _fname in ('staff.json', 'config.json', 'groups.json', 'sessions.json', 'comments.json'):
+        _dest = os.path.join(DATA, _fname)
+        _src  = os.path.join(_DEFAULT_DATA, _fname)
+        if not os.path.exists(_dest) and os.path.exists(_src):
+            shutil.copy2(_src, _dest)
 
 
 def uid():
