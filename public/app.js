@@ -168,14 +168,10 @@ function renderLoginChoice() {
 function renderLoginForm() {
   const { icon, title, color } = ROLE_INFO[S.loginRole];
   const isAdmin = S.loginRole === 'admin';
-  const staffList = S.staff.filter(m => m.role === S.loginRole);
-  const staffSelect = !isAdmin ? `
+  const nameField = !isAdmin ? `
     <div class="form-group">
-      <label class="form-label">Ваше имя</label>
-      <select class="form-select" name="staffId" required>
-        <option value="">— выберите —</option>
-        ${staffList.map(m => `<option value="${m.id}">${m.name}</option>`).join('')}
-      </select>
+      <label class="form-label">Имя</label>
+      <input class="form-input" type="text" name="name" placeholder="Введите ваше имя" required autocomplete="username">
     </div>` : '';
 
   return `
@@ -185,7 +181,7 @@ function renderLoginForm() {
         <div class="login-icon" style="background:${color}20;color:${color}">${icon}</div>
         <h2 class="login-title">Вход · ${title}</h2>
         <form id="login-form" data-role="${S.loginRole}">
-          ${staffSelect}
+          ${nameField}
           <div class="form-group">
             <label class="form-label">Пароль</label>
             <input class="form-input" type="password" name="password" placeholder="Введите пароль" required autocomplete="current-password">

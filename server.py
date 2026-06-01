@@ -79,12 +79,12 @@ def login():
         return jsonify({'ok': False, 'error': 'Неверный пароль'}), 401
 
     staff = read('staff.json')
-    staff_id = data.get('staffId')
-    member = next((m for m in staff if m['id'] == staff_id), None)
+    name = data.get('name', '').strip()
+    member = next((m for m in staff if m['name'].lower() == name.lower() and m['role'] == role), None)
     if not member:
-        return jsonify({'ok': False, 'error': 'Сотрудник не найден'}), 404
+        return jsonify({'ok': False, 'error': 'Неверное имя или пароль'}), 401
     if member.get('password', '1234') != password:
-        return jsonify({'ok': False, 'error': 'Неверный пароль'}), 401
+        return jsonify({'ok': False, 'error': 'Неверное имя или пароль'}), 401
 
     return jsonify({'ok': True, 'user': safe_member(member)})
 
