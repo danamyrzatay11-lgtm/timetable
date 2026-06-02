@@ -555,21 +555,52 @@ function renderReportTab() {
 
 async function loadReport() {
   const data = await api.get(`/api/report?month=${S.month}`);
-  const rows = data.report.map(r => `
-    <tr class="${r.staff.role}-row">
-      <td>${roleEmoji(r.staff.role)} ${r.staff.name}</td>
-      <td><span style="font-size:.75rem;padding:2px 8px;border-radius:99px;background:${r.staff.role==='engineer'?'var(--engineer-light)':'var(--coach-light)'};color:${r.staff.role==='engineer'?'var(--engineer)':'var(--coach)'}">${roleLabel(r.staff.role)}</span></td>
-      <td style="text-align:center;font-weight:600">${r.totalSessions}</td>
-      <td>${fmtMoney(r.staff.ratePerSession)}</td>
-      <td class="earnings">${fmtMoney(r.totalEarnings)}</td>
-    </tr>`).join('');
+
+  const mkCard = (r) => {
+    const isEng = r.staff.role === 'engineer';
+    const color  = isEng ? 'var(--engineer)'      : 'var(--coach)';
+    const light  = isEng ? 'var(--engineer-light)' : 'var(--coach-light)';
+    const sessionLines = r.sessions.length
+      ? r.sessions.map(s => `
+          <div class="report-session-row">
+            <span>${formatDate(s.date)}</span>
+            <span style="color:var(--muted);font-size:.8rem">${s.startTime}–${s.endTime} · ${s.group}</span>
+            <span style="margin-left:auto;font-weight:600;color:${color}">${fmtMoney(r.staff.ratePerSession)}</span>
+          </div>`).join('')
+      : `<div style="font-size:.85rem;color:var(--muted);padding:6px 0">Занятий в этом месяце нет</div>`;
+
+    return `
+      <div class="report-staff-card">
+        <div class="report-card-header" style="background:${light}">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:1.4rem">${roleEmoji(r.staff.role)}</span>
+            <div>
+              <div style="font-weight:700;font-size:1rem">${r.staff.name}</div>
+              <div style="font-size:.78rem;color:${color}">${roleLabel(r.staff.role)}</div>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:1.4rem;font-weight:800;color:${color}">${fmtMoney(r.totalEarnings)}</div>
+            <div style="font-size:.78rem;color:var(--muted)">${r.totalSessions} занятий × ${fmtMoney(r.staff.ratePerSession)}</div>
+          </div>
+        </div>
+        <div class="report-card-sessions">${sessionLines}</div>
+      </div>`;
+  };
+
+  const engineers = data.report.filter(r => r.staff.role === 'engineer');
+  const coaches   = data.report.filter(r => r.staff.role === 'coach');
+
+  const section = (label, items) => !items.length ? '' : `
+    <div class="section-header" style="margin-top:16px">
+      <div class="section-title">${label}</div>
+    </div>
+    ${items.map(mkCard).join('')}`;
 
   const el = document.getElementById('report-content');
   if (el) el.innerHTML = `
-    <table class="report-table">
-      <thead><tr><th>Сотрудник</th><th>Роль</th><th>Занятий</th><th>Ставка</th><th>Итого</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
+    ${section('⚙️ Инженеры техподдержки', engineers)}
+    ${section('🎯 Коучи', coaches)}
     <div class="report-summary">
       <div><div class="rs-label">Месяц</div><div style="font-size:1rem;font-weight:600">${formatMonth(S.month)}</div></div>
       <div style="text-align:right"><div class="rs-label">Общий ФОТ</div><div class="rs-total">${fmtMoney(data.grandTotal)}</div></div>
