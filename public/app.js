@@ -669,6 +669,10 @@ function sessionForm(session) {
         <input class="form-input" type="text" name="topic" value="${session?session.topic||'':''}" placeholder="Введение в вайбкодинг">
       </div>
       <div class="form-group">
+        <label class="form-label">Адрес проведения</label>
+        <input class="form-input" type="text" name="location" value="${session?session.location||'':''}" placeholder="ул. Абая 10, офис 5">
+      </div>
+      <div class="form-group">
         <label class="form-label">Сотрудники</label>
         <div class="checkbox-grid" id="staff-checkboxes">${staffBoxes}</div>
       </div>
@@ -780,6 +784,7 @@ function notifyStaffWhatsApp(session, staffIds) {
     `📆 Дата: ${formatDate(session.date)}`,
     `⏰ Время: ${session.startTime}–${session.endTime}`,
     session.topic && session.topic !== session.group ? `📚 Тема: ${session.topic}` : '',
+    session.location ? `📍 Адрес: ${session.location}` : '',
     '',
     `👉 Расписание: ${appUrl}`,
   ].filter(Boolean).join('\n');
