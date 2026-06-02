@@ -484,25 +484,25 @@ function renderStaffTab() {
       </div>
     </div>`;
 
-  const primary = S.staff.filter(m => !m.isReserve);
-  const reserve = S.staff.filter(m =>  m.isReserve);
+  const section = (role, label) => {
+    const primary = S.staff.filter(m => m.role === role && !m.isReserve);
+    const reserve = S.staff.filter(m => m.role === role &&  m.isReserve);
+    if (!primary.length && !reserve.length) return '';
+    return `
+      <div class="section-header" style="margin-top:16px">
+        <div class="section-title">${label}</div>
+        <span class="count-badge">${primary.length + reserve.length}</span>
+      </div>
+      ${primary.map(mkCard).join('')}
+      ${reserve.map(mkCard).join('')}`;
+  };
 
   return `
     <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
       <button class="btn btn-primary" data-action="add-staff">+ Добавить сотрудника</button>
     </div>
-    ${primary.length ? `
-      <div class="section-header">
-        <div class="section-title">Основные</div>
-        <span class="count-badge">${primary.length}</span>
-      </div>
-      ${primary.map(mkCard).join('')}` : ''}
-    ${reserve.length ? `
-      <div class="section-header" style="margin-top:16px">
-        <div class="section-title">Запасные</div>
-        <span class="count-badge">${reserve.length}</span>
-      </div>
-      ${reserve.map(mkCard).join('')}` : ''}`;
+    ${section('engineer', '⚙️ Инженеры техподдержки')}
+    ${section('coach',    '🎯 Коучи')}`;
 }
 
 // ── Comments tab ──────────────────────────────────────────────────────────
