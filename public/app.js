@@ -786,19 +786,11 @@ async function handleClick(e) {
 
   switch (action) {
     case 'admin-login':
-      openModal(`
-        <h2>🔐 Вход для администратора</h2>
-        <form id="admin-login-form">
-          <div class="form-group">
-            <label class="form-label">Пароль</label>
-            <input class="form-input" type="password" name="password" placeholder="Введите пароль" required autofocus>
-          </div>
-          <div id="admin-login-error" class="login-error hidden"></div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-ghost" data-action="close-modal">Отмена</button>
-            <button type="submit" class="btn btn-primary">Войти</button>
-          </div>
-        </form>`);
+      S.user = { role: 'admin', name: 'Руководитель' };
+      S.view = 'admin';
+      S.tab = 'schedule';
+      saveSession(S.user);
+      render();
       break;
     case 'logout':
       S.user = null;
