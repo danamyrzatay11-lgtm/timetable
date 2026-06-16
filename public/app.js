@@ -254,7 +254,7 @@ function renderCalendarTab() {
       return `
         <div class="cal-session ${cls}">
           <div class="cal-s-time">${s.startTime}–${s.endTime}</div>
-          <div class="cal-s-group">👥 ${s.group}${group ? ' · ' + group.size + ' чел.' : ''}</div>
+          <div class="cal-s-group">📚 ${s.topic || s.group || '—'}</div>
           ${(s.city || s.location) ? `<div class="cal-s-loc">📍 ${[s.city, s.location].filter(Boolean).join(', ')}</div>` : ''}
           ${engineers.length ? `<div class="cal-s-staff cal-eng">⚙️ ${engineers.map(m => m.name).join(', ')}</div>` : ''}
           ${coaches.length   ? `<div class="cal-s-staff cal-coa">🎯 ${coaches.map(m => m.name).join(', ')}</div>`   : ''}
@@ -529,7 +529,7 @@ function openDayModal(date) {
     return `
       <div class="day-session-card">
         <div class="day-s-info">
-          <div class="day-s-time">${s.startTime}–${s.endTime} · <b>${s.group}</b>${s.topic && s.topic !== s.group ? ' · ' + s.topic : ''}</div>
+          <div class="day-s-time">${s.startTime}–${s.endTime}${s.topic ? ' · <b>' + s.topic + '</b>' : ''}</div>
           ${place ? `<div class="day-s-meta">📍 ${place}</div>` : ''}
           ${engineers.length ? `<div class="day-s-meta" style="color:var(--engineer)">⚙️ ${engineers.map(m=>m.name).join(', ')}</div>` : ''}
           ${coaches.length   ? `<div class="day-s-meta" style="color:var(--coach)">🎯 ${coaches.map(m=>m.name).join(', ')}</div>`   : ''}
@@ -564,31 +564,15 @@ function closeModal() {
 }
 
 function sessionForm(session, defaultDate = '') {
-  const hasGroups = S.groups.length > 0;
-  const staffBoxes = S.staff.map(m => `
+  const engineers = S.staff.filter(m => m.role === 'engineer' && !m.isReserve);
+  const coaches   = S.staff.filter(m => m.role === 'coach'    && !m.isReserve);
+  const reserve   = S.staff.filter(m => m.isReserve);
+
+  const mkBox = (m) => `
     <label class="checkbox-item">
       <input type="checkbox" name="staffId" value="${m.id}" ${session && session.staffIds.includes(m.id) ? 'checked' : ''}>
       ${roleEmoji(m.role)} ${m.name}
-    </label>`).join('');
-
-  const groupOpts = S.groups.map(g =>
-    `<option value="${g.name}" data-staff-ids="${(g.staffIds||[]).join(',')}" ${session && session.group===g.name?'selected':''}>${g.name}</option>`
-  ).join('');
-
-  const groupField = hasGroups ? `
-    <div class="form-group">
-      <label class="form-label">Группа</label>
-      <select class="form-select" name="group" id="group-select" required>
-        <option value="">— выберите группу —</option>
-        ${groupOpts}
-      </select>
-      <div id="group-staff-hint" style="font-size:.75rem;color:var(--muted);margin-top:4px"></div>
-    </div>` : `
-    <div class="form-group">
-      <label class="form-label">Группа</label>
-      <input class="form-input" type="text" name="group" value="${session?session.group:''}" placeholder="Группа 1" required>
-      <div style="font-size:.75rem;color:var(--warning);margin-top:4px">Сначала создайте группы во вкладке «Группы»</div>
-    </div>`;
+    </label>`;
 
   return `
     <h2>${session ? '✏️ Редактировать занятие' : '+ Новое занятие'}</h2>
@@ -606,10 +590,9 @@ function sessionForm(session, defaultDate = '') {
           </div>
         </div>
       </div>
-      ${groupField}
       <div class="form-group">
         <label class="form-label">Тема занятия</label>
-        <input class="form-input" type="text" name="topic" value="${session?session.topic||'':''}" placeholder="Введение в вайбкодинг">
+        <input class="form-input" type="text" name="topic" value="${session?session.topic||'':''}" placeholder="Введение в вайбкодинг" required>
       </div>
       <div class="form-row">
         <div class="form-group">
@@ -617,14 +600,23 @@ function sessionForm(session, defaultDate = '') {
           <input class="form-input" type="text" name="city" value="${session?session.city||'':''}" placeholder="Алматы">
         </div>
         <div class="form-group">
-          <label class="form-label">Адрес проведения</label>
+          <label class="form-label">Адрес</label>
           <input class="form-input" type="text" name="location" value="${session?session.location||'':''}" placeholder="ул. Абая 10, офис 5">
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Сотрудники</label>
-        <div class="checkbox-grid" id="staff-checkboxes">${staffBoxes}</div>
+        <label class="form-label">⚙️ Инженеры</label>
+        <div class="checkbox-grid">${engineers.map(mkBox).join('')}</div>
       </div>
+      <div class="form-group">
+        <label class="form-label">🎯 Коучи</label>
+        <div class="checkbox-grid">${coaches.map(mkBox).join('')}</div>
+      </div>
+      ${reserve.length ? `
+      <div class="form-group">
+        <label class="form-label" style="color:var(--muted)">Запасные</label>
+        <div class="checkbox-grid">${reserve.map(mkBox).join('')}</div>
+      </div>` : ''}
       <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-action="close-modal">Отмена</button>
         <button type="submit" class="btn btn-primary">${session?'Сохранить':'Создать'}</button>
@@ -729,10 +721,9 @@ function notifyStaffWhatsApp(session, staffIds) {
   const makeMsg = (name) => [
     `📅 ${name}, у вас новое занятие!`,
     '',
-    `🏫 Группа: ${session.group}`,
+    session.topic ? `📚 Тема: ${session.topic}` : '',
     `📆 Дата: ${formatDate(session.date)}`,
     `⏰ Время: ${session.startTime}–${session.endTime}`,
-    session.topic && session.topic !== session.group ? `📚 Тема: ${session.topic}` : '',
     (session.city || session.location) ? `📍 ${[session.city, session.location].filter(Boolean).join(', ')}` : '',
     '',
     `👉 Расписание: ${appUrl}`,
@@ -762,7 +753,7 @@ function sendWhatsApp(session, staffName, commentText) {
     '📅 Запрос на изменение расписания',
     '',
     `👤 Сотрудник: ${staffName}`,
-    `🏫 Группа: ${session.group}`,
+    session.topic ? `📚 Тема: ${session.topic}` : '',
     `📆 Дата: ${formatDate(session.date)}`,
     `⏰ Время: ${session.startTime}–${session.endTime}`,
     `💬 Сообщение: ${commentText}`,
@@ -960,7 +951,7 @@ async function handleSessionSubmit(e) {
   const form = e.target;
   const data = Object.fromEntries(new FormData(form));
   const staffIds = [...form.querySelectorAll('input[name="staffId"]:checked')].map(cb => cb.value);
-  const payload = { ...data, staffIds, topic: data.topic || data.group };
+  const payload = { ...data, staffIds, group: data.topic || '' };
 
   let savedSession;
   if (form.dataset.id) {
