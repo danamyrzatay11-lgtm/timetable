@@ -482,6 +482,22 @@ body {
 .cal-s-staff { margin-top: 1px; }
 .cal-eng     { color: var(--engineer); }
 .cal-coa     { color: var(--coach); }
+.cal-clickable { cursor: pointer; transition: background .15s; }
+.cal-clickable:hover { background: var(--primary-light); }
+.cal-today.cal-clickable:hover { background: #dce8ff; }
+
+.day-session-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+}
+.day-s-time { font-weight: 600; font-size: .92rem; margin-bottom: 3px; }
+.day-s-meta { font-size: .8rem; color: var(--muted); margin-top: 2px; }
 
 .report-staff-card {
   background: var(--card);

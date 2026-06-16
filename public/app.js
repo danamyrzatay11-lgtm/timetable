@@ -202,36 +202,25 @@ function renderSessionCard(session, isAdmin, readOnly = false) {
 
 // ── Admin view ────────────────────────────────────────────────────────────
 function renderAdmin() {
-  const pending = S.comments.filter(c => !c.resolved).length;
-  const tabContent =
-    S.tab === 'schedule'  ? renderScheduleTab()  :
-    S.tab === 'calendar'  ? renderCalendarTab()  :
-    S.tab === 'groups'    ? renderGroupsTab()    :
-    S.tab === 'staff'     ? renderStaffTab()     :
-    S.tab === 'comments'  ? renderCommentsTab()  :
-    S.tab === 'report'    ? renderReportTab()    :
-                            renderSettingsTab();
+  const isCalendar = !['groups','staff','report','comments','settings'].includes(S.tab);
+  const tabContent = isCalendar ? renderCalendarTab() :
+    S.tab === 'groups'   ? renderGroupsTab()   :
+    S.tab === 'staff'    ? renderStaffTab()     :
+    S.tab === 'report'   ? renderReportTab()    :
+    S.tab === 'comments' ? renderCommentsTab()  :
+                           renderSettingsTab();
 
   return `
     <div class="page">
       <div class="header">
+        ${!isCalendar ? `<button class="back-btn" data-action="go-tab" data-tab="calendar">← Назад</button>` : ''}
         <div>
           <div style="font-size:1.05rem;font-weight:600">Школа вайбкодинга</div>
-          <div class="subtitle">Панель управления</div>
+          <div class="subtitle">${isCalendar ? 'Расписание' : ({groups:'Группы',staff:'Сотрудники',report:'Отчёт',comments:'Комментарии',settings:'Настройки'}[S.tab])}</div>
         </div>
+        ${isCalendar ? `<button class="btn btn-ghost btn-sm" data-action="open-menu" title="Меню">⚙️</button>` : ''}
       </div>
       <div class="content">
-        <div class="tabs">
-          <button class="tab ${S.tab==='schedule'?'active':''}" data-action="tab" data-tab="schedule">📅 Список</button>
-          <button class="tab ${S.tab==='calendar'?'active':''}" data-action="tab" data-tab="calendar">🗓 Календарь</button>
-          <button class="tab ${S.tab==='groups'?'active':''}" data-action="tab" data-tab="groups">🏫 Группы</button>
-          <button class="tab ${S.tab==='staff'?'active':''}" data-action="tab" data-tab="staff">👥 Сотрудники</button>
-          <button class="tab ${S.tab==='comments'?'active':''}" data-action="tab" data-tab="comments">
-            💬 Комм.${pending ? `<span class="tab-badge">${pending}</span>` : ''}
-          </button>
-          <button class="tab ${S.tab==='report'?'active':''}" data-action="tab" data-tab="report">💰 Отчёт</button>
-          <button class="tab ${S.tab==='settings'?'active':''}" data-action="tab" data-tab="settings">⚙️</button>
-        </div>
         ${tabContent}
       </div>
     </div>`;
@@ -273,7 +262,8 @@ function renderCalendarTab() {
     }).join('');
 
     return `
-      <div class="cal-cell ${isToday ? 'cal-today' : ''} ${isPast ? 'cal-past' : ''}">
+      <div class="cal-cell cal-clickable ${isToday ? 'cal-today' : ''} ${isPast ? 'cal-past' : ''}"
+           data-action="open-day" data-date="${dateStr}">
         <div class="cal-day-num ${isToday ? 'cal-today-num' : ''}">${day}</div>
         ${cards}
       </div>`;
@@ -526,6 +516,41 @@ function renderMonthNav() {
     </div>`;
 }
 
+// ── Day modal ─────────────────────────────────────────────────────────────
+function openDayModal(date) {
+  const daySessions = S.sessions
+    .filter(s => s.date === date)
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+  const cards = daySessions.map(s => {
+    const engineers = S.staff.filter(m => s.staffIds.includes(m.id) && m.role === 'engineer');
+    const coaches   = S.staff.filter(m => s.staffIds.includes(m.id) && m.role === 'coach');
+    const place = [s.city, s.location].filter(Boolean).join(', ');
+    return `
+      <div class="day-session-card">
+        <div class="day-s-info">
+          <div class="day-s-time">${s.startTime}–${s.endTime} · <b>${s.group}</b>${s.topic && s.topic !== s.group ? ' · ' + s.topic : ''}</div>
+          ${place ? `<div class="day-s-meta">📍 ${place}</div>` : ''}
+          ${engineers.length ? `<div class="day-s-meta" style="color:var(--engineer)">⚙️ ${engineers.map(m=>m.name).join(', ')}</div>` : ''}
+          ${coaches.length   ? `<div class="day-s-meta" style="color:var(--coach)">🎯 ${coaches.map(m=>m.name).join(', ')}</div>`   : ''}
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0;align-items:flex-start">
+          <button class="btn btn-sm btn-ghost" data-action="edit-session" data-id="${s.id}">✏️</button>
+          <button class="btn btn-sm btn-danger" data-action="delete-session" data-id="${s.id}">🗑</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  openModal(`
+    <h2>📅 ${formatDate(date)}</h2>
+    <div style="margin:12px 0">${cards}</div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center"
+            data-action="add-session-for-date" data-date="${date}">+ Добавить занятие</button>
+    <div class="form-actions" style="margin-top:8px">
+      <button class="btn btn-ghost" data-action="close-modal">Закрыть</button>
+    </div>`);
+}
+
 // ── Modals ────────────────────────────────────────────────────────────────
 function openModal(html) {
   document.getElementById('modal').innerHTML = html;
@@ -538,7 +563,7 @@ function closeModal() {
   document.getElementById('modal-overlay').classList.add('hidden');
 }
 
-function sessionForm(session) {
+function sessionForm(session, defaultDate = '') {
   const hasGroups = S.groups.length > 0;
   const staffBoxes = S.staff.map(m => `
     <label class="checkbox-item">
@@ -571,7 +596,7 @@ function sessionForm(session) {
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Дата</label>
-          <input class="form-input" type="date" name="date" value="${session?session.date:''}" required>
+          <input class="form-input" type="date" name="date" value="${session ? session.date : defaultDate}" required>
         </div>
         <div class="form-group">
           <label class="form-label">Начало / Конец</label>
@@ -803,6 +828,32 @@ async function handleClick(e) {
       break;
     case 'prev-month': S.month = prevMonth(S.month); render(); break;
     case 'next-month': S.month = nextMonth(S.month); render(); break;
+
+    case 'open-day':
+      openDayModal(el.dataset.date);
+      break;
+    case 'add-session-for-date':
+      openModal(sessionForm(null, el.dataset.date));
+      break;
+    case 'open-menu':
+      openModal(`
+        <h2>⚙️ Управление</h2>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+          <button class="btn btn-ghost" data-action="go-tab" data-tab="groups" style="justify-content:flex-start">🏫 Группы</button>
+          <button class="btn btn-ghost" data-action="go-tab" data-tab="staff"  style="justify-content:flex-start">👥 Сотрудники</button>
+          <button class="btn btn-ghost" data-action="go-tab" data-tab="report" style="justify-content:flex-start">💰 Отчёт</button>
+          <button class="btn btn-ghost" data-action="go-tab" data-tab="comments" style="justify-content:flex-start">💬 Комментарии</button>
+          <button class="btn btn-ghost" data-action="go-tab" data-tab="settings" style="justify-content:flex-start">🔧 Настройки</button>
+        </div>
+        <div class="form-actions" style="margin-top:8px">
+          <button class="btn btn-ghost" data-action="close-modal">Закрыть</button>
+        </div>`);
+      break;
+    case 'go-tab':
+      S.tab = el.dataset.tab;
+      closeModal();
+      render();
+      break;
 
     case 'add-session':    openModal(sessionForm(null)); break;
     case 'edit-session':   openModal(sessionForm(S.sessions.find(s=>s.id===id))); break;
