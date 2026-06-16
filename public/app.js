@@ -377,12 +377,13 @@ function renderSessionCard(session, isAdmin) {
 function renderAdmin() {
   const pending = S.comments.filter(c => !c.resolved).length;
   const tabContent =
-    S.tab === 'schedule' ? renderScheduleTab() :
-    S.tab === 'groups'   ? renderGroupsTab()   :
-    S.tab === 'staff'    ? renderStaffTab()     :
-    S.tab === 'comments' ? renderCommentsTab()  :
-    S.tab === 'report'   ? renderReportTab()    :
-                           renderSettingsTab();
+    S.tab === 'schedule'  ? renderScheduleTab()  :
+    S.tab === 'calendar'  ? renderCalendarTab()  :
+    S.tab === 'groups'    ? renderGroupsTab()    :
+    S.tab === 'staff'     ? renderStaffTab()     :
+    S.tab === 'comments'  ? renderCommentsTab()  :
+    S.tab === 'report'    ? renderReportTab()    :
+                            renderSettingsTab();
 
   return `
     <div class="page">
@@ -395,7 +396,8 @@ function renderAdmin() {
       </div>
       <div class="content">
         <div class="tabs">
-          <button class="tab ${S.tab==='schedule'?'active':''}" data-action="tab" data-tab="schedule">📅 Расписание</button>
+          <button class="tab ${S.tab==='schedule'?'active':''}" data-action="tab" data-tab="schedule">📅 Список</button>
+          <button class="tab ${S.tab==='calendar'?'active':''}" data-action="tab" data-tab="calendar">🗓 Календарь</button>
           <button class="tab ${S.tab==='groups'?'active':''}" data-action="tab" data-tab="groups">🏫 Группы</button>
           <button class="tab ${S.tab==='staff'?'active':''}" data-action="tab" data-tab="staff">👥 Сотрудники</button>
           <button class="tab ${S.tab==='comments'?'active':''}" data-action="tab" data-tab="comments">
@@ -406,6 +408,65 @@ function renderAdmin() {
         </div>
         ${tabContent}
       </div>
+    </div>`;
+}
+
+// ── Calendar tab ──────────────────────────────────────────────────────────
+function renderCalendarTab() {
+  const [year, month] = S.month.split('-').map(Number);
+  const firstDow = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const startOffset = firstDow === 0 ? 6 : firstDow - 1; // Mon=0
+  const today = new Date().toISOString().slice(0, 10);
+  const monthSessions = S.sessions.filter(s => s.date.startsWith(S.month));
+
+  const DAY_HEADERS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+
+  const renderCell = (day) => {
+    if (!day) return `<div class="cal-cell cal-empty"></div>`;
+    const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const daySessions = monthSessions
+      .filter(s => s.date === dateStr)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    const isToday = dateStr === today;
+    const isPast  = dateStr < today;
+
+    const cards = daySessions.map(s => {
+      const engineers = S.staff.filter(m => s.staffIds.includes(m.id) && m.role === 'engineer');
+      const coaches   = S.staff.filter(m => s.staffIds.includes(m.id) && m.role === 'coach');
+      const group     = S.groups.find(g => g.name === s.group);
+      const cls = s.status === 'cancelled' ? 'cal-cancelled' : s.status === 'completed' ? 'cal-completed' : '';
+      return `
+        <div class="cal-session ${cls}">
+          <div class="cal-s-time">${s.startTime}–${s.endTime}</div>
+          <div class="cal-s-group">👥 ${s.group}${group ? ' · ' + group.size + ' чел.' : ''}</div>
+          ${s.location ? `<div class="cal-s-loc">📍 ${s.location}</div>` : ''}
+          ${engineers.length ? `<div class="cal-s-staff cal-eng">⚙️ ${engineers.map(m => m.name).join(', ')}</div>` : ''}
+          ${coaches.length   ? `<div class="cal-s-staff cal-coa">🎯 ${coaches.map(m => m.name).join(', ')}</div>`   : ''}
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="cal-cell ${isToday ? 'cal-today' : ''} ${isPast ? 'cal-past' : ''}">
+        <div class="cal-day-num ${isToday ? 'cal-today-num' : ''}">${day}</div>
+        ${cards}
+      </div>`;
+  };
+
+  const cells = [
+    ...Array(startOffset).fill(null),
+    ...Array.from({length: daysInMonth}, (_, i) => i + 1),
+  ];
+  while (cells.length % 7) cells.push(null);
+
+  const rows = [];
+  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
+
+  return `
+    ${renderMonthNav()}
+    <div class="cal-grid">
+      ${DAY_HEADERS.map(d => `<div class="cal-header-cell">${d}</div>`).join('')}
+      ${rows.map(row => row.map(renderCell).join('')).join('')}
     </div>`;
 }
 
