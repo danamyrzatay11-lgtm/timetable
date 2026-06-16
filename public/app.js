@@ -440,7 +440,7 @@ function renderCalendarTab() {
         <div class="cal-session ${cls}">
           <div class="cal-s-time">${s.startTime}–${s.endTime}</div>
           <div class="cal-s-group">👥 ${s.group}${group ? ' · ' + group.size + ' чел.' : ''}</div>
-          ${s.location ? `<div class="cal-s-loc">📍 ${s.location}</div>` : ''}
+          ${(s.city || s.location) ? `<div class="cal-s-loc">📍 ${[s.city, s.location].filter(Boolean).join(', ')}</div>` : ''}
           ${engineers.length ? `<div class="cal-s-staff cal-eng">⚙️ ${engineers.map(m => m.name).join(', ')}</div>` : ''}
           ${coaches.length   ? `<div class="cal-s-staff cal-coa">🎯 ${coaches.map(m => m.name).join(', ')}</div>`   : ''}
         </div>`;
@@ -760,9 +760,15 @@ function sessionForm(session) {
         <label class="form-label">Тема занятия</label>
         <input class="form-input" type="text" name="topic" value="${session?session.topic||'':''}" placeholder="Введение в вайбкодинг">
       </div>
-      <div class="form-group">
-        <label class="form-label">Адрес проведения</label>
-        <input class="form-input" type="text" name="location" value="${session?session.location||'':''}" placeholder="ул. Абая 10, офис 5">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Город</label>
+          <input class="form-input" type="text" name="city" value="${session?session.city||'':''}" placeholder="Алматы">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Адрес проведения</label>
+          <input class="form-input" type="text" name="location" value="${session?session.location||'':''}" placeholder="ул. Абая 10, офис 5">
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label">Сотрудники</label>
@@ -876,7 +882,7 @@ function notifyStaffWhatsApp(session, staffIds) {
     `📆 Дата: ${formatDate(session.date)}`,
     `⏰ Время: ${session.startTime}–${session.endTime}`,
     session.topic && session.topic !== session.group ? `📚 Тема: ${session.topic}` : '',
-    session.location ? `📍 Адрес: ${session.location}` : '',
+    (session.city || session.location) ? `📍 ${[session.city, session.location].filter(Boolean).join(', ')}` : '',
     '',
     `👉 Расписание: ${appUrl}`,
   ].filter(Boolean).join('\n');
