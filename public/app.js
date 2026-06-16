@@ -81,9 +81,9 @@ function loadSession() {
 
 // ── State ─────────────────────────────────────────────────────────────────
 let S = {
-  view: 'public',   // 'public' | 'admin'
-  user: null,
-  tab: 'calendar',
+  view: 'admin',
+  user: { role: 'admin', name: 'Руководитель' },
+  tab: 'schedule',
   month: currentMonth(),
   staff: [], sessions: [], comments: [], groups: [],
   whatsapp: '',
@@ -105,8 +105,7 @@ async function reload() { await loadAll(); render(); }
 
 // ── Router ────────────────────────────────────────────────────────────────
 function render() {
-  document.getElementById('app').innerHTML =
-    S.view === 'admin' ? renderAdmin() : renderPublic();
+  document.getElementById('app').innerHTML = renderAdmin();
   attachEvents();
 }
 
@@ -216,10 +215,9 @@ function renderAdmin() {
   return `
     <div class="page">
       <div class="header">
-        <button class="back-btn" data-action="logout">← Выйти</button>
         <div>
-          <div style="font-size:1.05rem;font-weight:600">Панель управления</div>
-          <div class="subtitle">Школа вайбкодинга</div>
+          <div style="font-size:1.05rem;font-weight:600">Школа вайбкодинга</div>
+          <div class="subtitle">Панель управления</div>
         </div>
       </div>
       <div class="content">
@@ -976,12 +974,4 @@ async function handleSettingsSubmit(e) {
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────
-loadAll().then(() => {
-  const saved = loadSession();
-  if (saved && saved.role === 'admin') {
-    S.user = saved;
-    S.view = 'admin';
-    S.tab = 'schedule';
-  }
-  render();
-});
+loadAll().then(render);
