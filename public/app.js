@@ -81,11 +81,9 @@ function loadSession() {
 
 // ── State ─────────────────────────────────────────────────────────────────
 let S = {
-  view: 'welcome',        // 'welcome' | 'login' | 'staff' | 'admin'
-  loginRole: null,        // 'admin' | 'engineer' | 'coach'
-  loginMode: 'choice',    // 'choice' | 'login' | 'register'
-  user: null,             // { role:'admin' } or staff object
-  tab: 'schedule',
+  view: 'public',   // 'public' | 'admin'
+  user: null,
+  tab: 'calendar',
   month: currentMonth(),
   staff: [], sessions: [], comments: [], groups: [],
   whatsapp: '',
@@ -108,202 +106,53 @@ async function reload() { await loadAll(); render(); }
 // ── Router ────────────────────────────────────────────────────────────────
 function render() {
   document.getElementById('app').innerHTML =
-    S.view === 'welcome' ? renderWelcome() :
-    S.view === 'login'   ? renderLogin()   :
-    S.view === 'staff'   ? renderStaff()   :
-                           renderAdmin();
+    S.view === 'admin' ? renderAdmin() : renderPublic();
   attachEvents();
 }
 
-// ── Welcome — 3 role buttons ──────────────────────────────────────────────
-function renderWelcome() {
-  return `
-    <div class="page">
-      <div class="welcome-hero">
-        <div class="logo">📅</div>
-        <h1>Школа вайбкодинга</h1>
-        <p>Система расписания</p>
-      </div>
-      <div class="welcome-content">
-        <div class="welcome-label">Кто вы?</div>
-        <div class="role-grid">
-          <div class="role-card admin-role" data-action="select-role" data-role="admin">
-            <div class="rc-icon">👩‍💼</div>
-            <div class="rc-title">Администратор</div>
-            <div class="rc-sub">Управление расписанием</div>
-          </div>
-          <div class="role-card engineer-role" data-action="select-role" data-role="engineer">
-            <div class="rc-icon">⚙️</div>
-            <div class="rc-title">Инженер техподдержки</div>
-            <div class="rc-sub">Моё расписание</div>
-          </div>
-          <div class="role-card coach-role" data-action="select-role" data-role="coach">
-            <div class="rc-icon">🎯</div>
-            <div class="rc-title">Коуч</div>
-            <div class="rc-sub">Моё расписание</div>
-          </div>
-        </div>
-      </div>
-    </div>`;
-}
-
-// ── Login screen ──────────────────────────────────────────────────────────
-const ROLE_INFO = {
-  admin:    { icon:'👩‍💼', title:'Администратор',        color:'var(--primary)' },
-  engineer: { icon:'⚙️',  title:'Инженер техподдержки', color:'var(--engineer)' },
-  coach:    { icon:'🎯',  title:'Коуч',                 color:'var(--coach)' },
-};
-
-function renderLogin() {
-  if (S.loginMode === 'choice') return renderLoginChoice();
-  if (S.loginMode === 'register') return renderRegisterForm();
-  return renderLoginForm();
-}
-
-function renderLoginChoice() {
-  const { icon, title, color } = ROLE_INFO[S.loginRole];
-  return `
-    <div class="login-page">
-      <div class="login-card">
-        <button class="back-link" data-action="back-to-welcome">← Назад</button>
-        <div class="login-icon" style="background:${color}20;color:${color}">${icon}</div>
-        <h2 class="login-title">${title}</h2>
-        <p class="login-subtitle">У вас уже есть аккаунт?</p>
-        <div class="auth-choice">
-          <button class="choice-btn login-choice" data-action="choose-login">
-            <span class="choice-icon">🔑</span>
-            <span class="choice-label">Войти</span>
-            <span class="choice-sub">Уже зарегистрирован</span>
-          </button>
-          <button class="choice-btn register-choice" data-action="choose-register">
-            <span class="choice-icon">✨</span>
-            <span class="choice-label">Регистрация</span>
-            <span class="choice-sub">Первый раз здесь</span>
-          </button>
-        </div>
-      </div>
-    </div>`;
-}
-
-function renderLoginForm() {
-  const { icon, title, color } = ROLE_INFO[S.loginRole];
-  const isAdmin = S.loginRole === 'admin';
-  const nameField = !isAdmin ? `
-    <div class="form-group">
-      <label class="form-label">Имя</label>
-      <input class="form-input" type="text" name="name" placeholder="Введите ваше имя" required autocomplete="username">
-    </div>` : '';
-
-  return `
-    <div class="login-page">
-      <div class="login-card">
-        <button class="back-link" data-action="${isAdmin ? 'back-to-welcome' : 'back-to-choice'}">← Назад</button>
-        <div class="login-icon" style="background:${color}20;color:${color}">${icon}</div>
-        <h2 class="login-title">Вход · ${title}</h2>
-        <form id="login-form" data-role="${S.loginRole}">
-          ${nameField}
-          <div class="form-group">
-            <label class="form-label">Пароль</label>
-            <input class="form-input" type="password" name="password" placeholder="Введите пароль" required autocomplete="current-password">
-          </div>
-          <div id="login-error" class="login-error hidden"></div>
-          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px">Войти</button>
-        </form>
-      </div>
-    </div>`;
-}
-
-function renderRegisterForm() {
-  const { icon, title, color } = ROLE_INFO[S.loginRole];
-  return `
-    <div class="login-page">
-      <div class="login-card">
-        <button class="back-link" data-action="back-to-choice">← Назад</button>
-        <div class="login-icon" style="background:${color}20;color:${color}">${icon}</div>
-        <h2 class="login-title">Регистрация · ${title}</h2>
-        <form id="register-form" data-role="${S.loginRole}">
-          <div class="form-group">
-            <label class="form-label">Ваше имя</label>
-            <input class="form-input" type="text" name="name" placeholder="Алия Нурова" required autocomplete="name">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Номер WhatsApp</label>
-            <input class="form-input" type="tel" name="phone" placeholder="77001234567" required autocomplete="tel">
-            <div style="font-size:.75rem;color:var(--muted);margin-top:4px">Без + и пробелов — администратор будет уведомлять вас через WhatsApp</div>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Придумайте пароль</label>
-            <input class="form-input" type="password" name="password" placeholder="Минимум 4 символа" required autocomplete="new-password">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Подтвердите пароль</label>
-            <input class="form-input" type="password" name="password2" placeholder="Повторите пароль" required autocomplete="new-password">
-          </div>
-          <div id="register-error" class="login-error hidden"></div>
-          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px">Зарегистрироваться</button>
-        </form>
-      </div>
-    </div>`;
-}
-
-// ── Staff view ────────────────────────────────────────────────────────────
-function renderStaff() {
-  const mySessions = S.sessions
-    .filter(s => s.staffIds.includes(S.user.id) && s.date.startsWith(S.month))
-    .sort((a,b) => (a.date+a.startTime).localeCompare(b.date+b.startTime));
-
-  const myComments = S.comments.filter(c => c.staffId === S.user.id);
-
-  const sessionsList = mySessions.length
-    ? mySessions.map(s => renderSessionCard(s, false)).join('')
-    : `<div class="empty"><div class="empty-icon">📭</div><p>Занятий в этом месяце нет</p></div>`;
-
-  const commentsList = myComments.length
-    ? myComments.map(c => {
-        const sess = S.sessions.find(s => s.id === c.sessionId);
-        const sessLabel = sess ? `${sess.group} · ${formatDate(sess.date)}` : 'Занятие удалено';
-        return `
-          <div class="existing-comment ${c.resolved ? 'resolved' : ''}">
-            <div class="ec-meta" style="margin-bottom:4px">📚 ${sessLabel}</div>
-            <div class="ec-text">${c.text}</div>
-            ${c.adminReply ? `<div class="admin-reply">💬 Администратор: ${c.adminReply}</div>` : ''}
-            <div class="ec-meta">${c.resolved ? '✅ Решено' : '⏳ Ожидает ответа'} · ${new Date(c.timestamp).toLocaleDateString('ru-RU')}</div>
-          </div>`;
-      }).join('')
-    : `<div class="empty"><div class="empty-icon">💬</div><p>Комментариев пока нет</p></div>`;
-
+// ── Public view (read-only) ───────────────────────────────────────────────
+function renderPublic() {
+  const tabContent = S.tab === 'calendar' ? renderCalendarTab() : renderPublicListTab();
   return `
     <div class="page">
       <div class="header">
-        <button class="back-btn" data-action="logout">← Выйти</button>
         <div>
-          <div style="font-size:1.05rem;font-weight:600">${S.user.name}</div>
-          <div class="subtitle">${roleLabel(S.user.role)}</div>
+          <div style="font-size:1.05rem;font-weight:600">Школа вайбкодинга</div>
+          <div class="subtitle">Расписание занятий</div>
         </div>
+        <button class="btn btn-ghost btn-sm" data-action="admin-login" title="Вход для администратора">🔐</button>
       </div>
       <div class="content">
-        ${renderMonthNav()}
-
-        <div class="section-header">
-          <div class="section-title">Мои занятия</div>
-          <span class="count-badge">${mySessions.length}</span>
+        <div class="tabs">
+          <button class="tab ${S.tab==='calendar'?'active':''}" data-action="tab" data-tab="calendar">🗓 Календарь</button>
+          <button class="tab ${S.tab==='schedule'?'active':''}" data-action="tab" data-tab="schedule">📅 Список</button>
         </div>
-        <div class="session-list">${sessionsList}</div>
-
-        <div class="section-header" style="margin-top:8px">
-          <div class="section-title">Мои комментарии</div>
-          <span class="count-badge">${myComments.length}</span>
-        </div>
-        ${commentsList}
+        ${tabContent}
       </div>
     </div>`;
 }
 
+function renderPublicListTab() {
+  const filtered = S.sessions
+    .filter(s => s.date.startsWith(S.month))
+    .sort((a,b) => (a.date+a.startTime).localeCompare(b.date+b.startTime));
+  const list = filtered.length
+    ? filtered.map(s => renderSessionCard(s, false, true)).join('')
+    : `<div class="empty"><div class="empty-icon">📭</div><p>Занятий в этом месяце нет</p></div>`;
+  return `
+    ${renderMonthNav()}
+    <div class="section-header">
+      <div class="section-title">Занятия</div>
+      <span class="count-badge">${filtered.length}</span>
+    </div>
+    <div class="session-list">${list}</div>`;
+}
+
 // ── Session card ──────────────────────────────────────────────────────────
-function renderSessionCard(session, isAdmin) {
+function renderSessionCard(session, isAdmin, readOnly = false) {
   const assigned = S.staff.filter(m => session.staffIds.includes(m.id));
   const others   = isAdmin ? [] : assigned.filter(m => m.id !== S.user?.id);
-  const myComment = !isAdmin && S.comments.find(c => c.sessionId === session.id && c.staffId === S.user.id);
+  const myComment = !isAdmin && !readOnly && S.comments.find(c => c.sessionId === session.id && c.staffId === S.user?.id);
   const allComments = S.comments.filter(c => c.sessionId === session.id);
   const isOpen = S.openComments.has(session.id);
 
@@ -317,7 +166,9 @@ function renderSessionCard(session, isAdmin) {
   ).join('');
 
   let actions = '';
-  if (isAdmin) {
+  if (readOnly) {
+    actions = '';
+  } else if (isAdmin) {
     actions = `
       <div class="session-actions">
         <select class="status-select" data-action="change-status" data-id="${session.id}">
@@ -328,29 +179,6 @@ function renderSessionCard(session, isAdmin) {
         <button class="btn btn-sm btn-ghost" data-action="edit-session" data-id="${session.id}">✏️ Изменить</button>
         <button class="btn btn-sm btn-danger" data-action="delete-session" data-id="${session.id}">🗑 Удалить</button>
         ${allComments.length ? `<span style="font-size:.75rem;color:var(--warning);margin-left:auto">💬 ${allComments.length} комм.</span>` : ''}
-      </div>`;
-  } else {
-    actions = `
-      <div class="session-actions">
-        <button class="btn btn-sm comment-toggle ${myComment?'has-comment':''}" data-action="toggle-comment" data-id="${session.id}">
-          ${myComment ? '💬 Мой комментарий' : '✍️ Запрос на изменение'}
-        </button>
-        ${others.length ? `<span style="font-size:.78rem;color:var(--muted)">Вместе с: ${others.map(m=>m.name).join(', ')}</span>` : ''}
-      </div>
-      <div class="comment-area ${isOpen?'open':''}" id="ca-${session.id}">
-        ${myComment ? `
-          <div class="existing-comment ${myComment.resolved?'resolved':''}">
-            <div class="ec-text">${myComment.text}</div>
-            ${myComment.adminReply ? `<div class="admin-reply">💬 Администратор: ${myComment.adminReply}</div>` : ''}
-            <div class="ec-meta">${myComment.resolved ? '✅ Решено' : '⏳ Ожидает ответа'}</div>
-          </div>` : `
-          <textarea class="comment-textarea" id="ct-${session.id}" placeholder="Опишите причину — вы не можете в этот день, нужен перенос и т.д."></textarea>
-          <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
-            <button class="btn btn-primary btn-sm" data-action="submit-comment" data-id="${session.id}">
-              📤 Отправить (и уведомить в WhatsApp)
-            </button>
-            <button class="btn btn-ghost btn-sm" data-action="toggle-comment" data-id="${session.id}">Отмена</button>
-          </div>`}
       </div>`;
   }
 
@@ -925,12 +753,6 @@ function attachEvents() {
   document.getElementById('app').addEventListener('change', handleChange);
   document.getElementById('modal-overlay').onclick = closeModal;
 
-  const loginForm = document.getElementById('login-form');
-  if (loginForm) loginForm.addEventListener('submit', handleLoginSubmit);
-
-  const registerForm = document.getElementById('register-form');
-  if (registerForm) registerForm.addEventListener('submit', handleRegisterSubmit);
-
   const settingsForm = document.getElementById('settings-form');
   if (settingsForm) settingsForm.addEventListener('submit', handleSettingsSubmit);
 
@@ -940,6 +762,9 @@ function attachEvents() {
 function attachModalEvents() {
   const m = document.getElementById('modal');
   m.addEventListener('click', handleClick);
+
+  const alf = document.getElementById('admin-login-form');
+  if (alf) alf.addEventListener('submit', handleAdminLoginSubmit);
 
   const sf = document.getElementById('session-form');
   if (sf) {
@@ -960,32 +785,25 @@ async function handleClick(e) {
   const { action, id, role, tab } = el.dataset;
 
   switch (action) {
-    case 'select-role':
-      S.loginRole = role;
-      S.loginMode = role === 'admin' ? 'login' : 'choice';
-      S.view = 'login';
-      render();
-      break;
-    case 'back-to-welcome':
-      S.view = 'welcome';
-      S.loginMode = 'choice';
-      render();
-      break;
-    case 'back-to-choice':
-      S.loginMode = 'choice';
-      render();
-      break;
-    case 'choose-login':
-      S.loginMode = 'login';
-      render();
-      break;
-    case 'choose-register':
-      S.loginMode = 'register';
-      render();
+    case 'admin-login':
+      openModal(`
+        <h2>🔐 Вход для администратора</h2>
+        <form id="admin-login-form">
+          <div class="form-group">
+            <label class="form-label">Пароль</label>
+            <input class="form-input" type="password" name="password" placeholder="Введите пароль" required autofocus>
+          </div>
+          <div id="admin-login-error" class="login-error hidden"></div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" data-action="close-modal">Отмена</button>
+            <button type="submit" class="btn btn-primary">Войти</button>
+          </div>
+        </form>`);
       break;
     case 'logout':
       S.user = null;
-      S.view = 'welcome';
+      S.view = 'public';
+      S.tab = 'calendar';
       clearSession();
       render();
       break;
@@ -1059,64 +877,23 @@ async function handleChange(e) {
   }
 }
 
-async function handleLoginSubmit(e) {
+async function handleAdminLoginSubmit(e) {
   e.preventDefault();
-  const form = e.target;
-  const data = Object.fromEntries(new FormData(form));
-  data.role = form.dataset.role;
-
-  const errEl = document.getElementById('login-error');
+  const password = e.target.querySelector('[name="password"]').value;
+  const errEl = document.getElementById('admin-login-error');
   errEl.classList.add('hidden');
-
-  const res = await api.post('/api/login', data);
+  const res = await api.post('/api/login', { role: 'admin', password });
   if (!res.ok) {
-    errEl.textContent = res.error || 'Ошибка входа';
+    errEl.textContent = res.error || 'Неверный пароль';
     errEl.classList.remove('hidden');
     return;
   }
   S.user = res.user;
-  S.view = res.user.role === 'admin' ? 'admin' : 'staff';
+  S.view = 'admin';
+  S.tab = 'schedule';
   saveSession(res.user);
+  closeModal();
   render();
-}
-
-async function handleRegisterSubmit(e) {
-  e.preventDefault();
-  const form = e.target;
-  const data = Object.fromEntries(new FormData(form));
-  const errEl = document.getElementById('register-error');
-  errEl.classList.add('hidden');
-
-  if (data.password.length < 4) {
-    errEl.textContent = 'Пароль должен быть не менее 4 символов';
-    errEl.classList.remove('hidden');
-    return;
-  }
-  if (data.password !== data.password2) {
-    errEl.textContent = 'Пароли не совпадают';
-    errEl.classList.remove('hidden');
-    return;
-  }
-
-  const res = await api.post('/api/register', {
-    role: form.dataset.role,
-    name: data.name.trim(),
-    phone: data.phone.trim(),
-    password: data.password,
-  });
-
-  if (!res.ok) {
-    errEl.textContent = res.error || 'Ошибка регистрации';
-    errEl.classList.remove('hidden');
-    return;
-  }
-
-  await loadAll();
-  S.user = res.user;
-  S.view = 'staff';
-  saveSession(res.user);
-  render();
-  toast('Добро пожаловать, ' + res.user.name + '!');
 }
 
 function handleGroupSelect(e) {
@@ -1209,9 +986,10 @@ async function handleSettingsSubmit(e) {
 // ── Init ──────────────────────────────────────────────────────────────────
 loadAll().then(() => {
   const saved = loadSession();
-  if (saved) {
+  if (saved && saved.role === 'admin') {
     S.user = saved;
-    S.view = saved.role === 'admin' ? 'admin' : 'staff';
+    S.view = 'admin';
+    S.tab = 'schedule';
   }
   render();
 });
