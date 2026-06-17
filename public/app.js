@@ -254,7 +254,7 @@ function renderCalendarTab() {
       return `
         <div class="cal-session ${cls}">
           <div class="cal-s-time">${s.startTime}–${s.endTime}</div>
-          <div class="cal-s-group">📚 ${s.topic || s.group || '—'}</div>
+          <div class="cal-s-group">${s.client || '—'}${s.participants ? ' · ' + s.participants + ' чел.' : ''}</div>
           ${(s.city || s.location) ? `<div class="cal-s-loc">📍 ${[s.city, s.location].filter(Boolean).join(', ')}</div>` : ''}
           ${engineers.length ? `<div class="cal-s-staff cal-eng">⚙️ ${engineers.map(m => m.name).join(', ')}</div>` : ''}
           ${coaches.length   ? `<div class="cal-s-staff cal-coa">🎯 ${coaches.map(m => m.name).join(', ')}</div>`   : ''}
@@ -528,7 +528,8 @@ function openDayModal(date) {
     return `
       <div class="day-session-card">
         <div class="day-s-info">
-          <div class="day-s-time">${s.startTime}–${s.endTime}${s.topic ? ' · <b>' + s.topic + '</b>' : ''}</div>
+          <div class="day-s-time">${s.startTime}${s.client ? ' · <b>' + s.client + '</b>' : ''}</div>
+          ${s.participants ? `<div class="day-s-meta">👥 ${s.participants} участников</div>` : ''}
           ${place ? `<div class="day-s-meta">📍 ${place}</div>` : ''}
           ${engineers.length ? `<div class="day-s-meta" style="color:var(--engineer)">⚙️ ${engineers.map(m=>m.name).join(', ')}</div>` : ''}
           ${coaches.length   ? `<div class="day-s-meta" style="color:var(--coach)">🎯 ${coaches.map(m=>m.name).join(', ')}</div>`   : ''}
@@ -582,25 +583,22 @@ function sessionForm(session, defaultDate = '') {
           <input class="form-input" type="date" name="date" value="${session ? session.date : defaultDate}" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Начало / Конец</label>
-          <div style="display:flex;gap:6px">
-            <input class="form-input" type="time" name="startTime" value="${session?session.startTime:'10:00'}" required>
-            <input class="form-input" type="time" name="endTime" value="${session?session.endTime:'12:00'}" required>
-          </div>
+          <label class="form-label">Начало</label>
+          <input class="form-input" type="time" name="startTime" value="${session?session.startTime:'10:00'}" required>
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Тема занятия</label>
-        <input class="form-input" type="text" name="topic" value="${session?session.topic||'':''}" placeholder="Введение в вайбкодинг" required>
+        <label class="form-label">Заказчик</label>
+        <input class="form-input" type="text" name="client" value="${session?session.client||'':''}" placeholder="Название компании или имя" required>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Город</label>
-          <input class="form-input" type="text" name="city" value="${session?session.city||'':''}" placeholder="Алматы">
+          <label class="form-label">Количество участников</label>
+          <input class="form-input" type="number" name="participants" value="${session?session.participants||'':''}" placeholder="20" min="1">
         </div>
         <div class="form-group">
-          <label class="form-label">Адрес</label>
-          <input class="form-input" type="text" name="location" value="${session?session.location||'':''}" placeholder="ул. Абая 10, офис 5">
+          <label class="form-label">Город</label>
+          <input class="form-input" type="text" name="city" value="${session?session.city||'':''}" placeholder="Алматы">
         </div>
       </div>
       <div class="form-group">
@@ -716,10 +714,11 @@ function notifyStaffWhatsApp(session, staffIds) {
   const makeMsg = (name) => [
     `📅 ${name}, у вас новое занятие!`,
     '',
-    session.topic ? `📚 Тема: ${session.topic}` : '',
+    session.client ? `🏢 Заказчик: ${session.client}` : '',
     `📆 Дата: ${formatDate(session.date)}`,
-    `⏰ Время: ${session.startTime}–${session.endTime}`,
-    (session.city || session.location) ? `📍 ${[session.city, session.location].filter(Boolean).join(', ')}` : '',
+    `⏰ Начало: ${session.startTime}`,
+    session.participants ? `👥 Участников: ${session.participants}` : '',
+    session.city ? `📍 Город: ${session.city}` : '',
     '',
     `👉 Расписание: ${appUrl}`,
   ].filter(Boolean).join('\n');
@@ -748,9 +747,9 @@ function sendWhatsApp(session, staffName, commentText) {
     '📅 Запрос на изменение расписания',
     '',
     `👤 Сотрудник: ${staffName}`,
-    session.topic ? `📚 Тема: ${session.topic}` : '',
+    session.client ? `🏢 Заказчик: ${session.client}` : '',
     `📆 Дата: ${formatDate(session.date)}`,
-    `⏰ Время: ${session.startTime}–${session.endTime}`,
+    `⏰ Начало: ${session.startTime}`,
     `💬 Сообщение: ${commentText}`,
   ].join('\n');
   window.open(`https://wa.me/${S.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
@@ -946,7 +945,7 @@ async function handleSessionSubmit(e) {
   const form = e.target;
   const data = Object.fromEntries(new FormData(form));
   const staffIds = [...form.querySelectorAll('input[name="staffId"]:checked')].map(cb => cb.value);
-  const payload = { ...data, staffIds, group: data.topic || '' };
+  const payload = { ...data, staffIds };
 
   let savedSession;
   if (form.dataset.id) {
