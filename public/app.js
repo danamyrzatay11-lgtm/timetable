@@ -353,7 +353,7 @@ function renderStaffTab() {
           ${m.name}
           ${m.isReserve ? '<span class="reserve-badge">Запасной</span>' : ''}
         </div>
-        <div class="sm-rate">${roleLabel(m.role)} · ${fmtMoney(m.ratePerSession)} за занятие${m.phone ? ` · 📱 ${m.phone}` : ''}</div>
+        <div class="sm-rate">${roleLabel(m.role)}${m.phone ? ` · 📱 ${m.phone}` : ''}</div>
       </div>
       <div class="sm-actions">
         <button class="btn btn-sm btn-ghost" data-action="edit-staff" data-id="${m.id}">✏️</button>
@@ -442,7 +442,6 @@ async function loadReport() {
           <div class="report-session-row">
             <span>${formatDate(s.date)}</span>
             <span style="color:var(--muted);font-size:.8rem">${s.startTime}–${s.endTime} · ${s.group}</span>
-            <span style="margin-left:auto;font-weight:600;color:${color}">${fmtMoney(r.staff.ratePerSession)}</span>
           </div>`).join('')
       : `<div style="font-size:.85rem;color:var(--muted);padding:6px 0">Занятий в этом месяце нет</div>`;
 
@@ -457,8 +456,8 @@ async function loadReport() {
             </div>
           </div>
           <div style="text-align:right">
-            <div style="font-size:1.4rem;font-weight:800;color:${color}">${fmtMoney(r.totalEarnings)}</div>
-            <div style="font-size:.78rem;color:var(--muted)">${r.totalSessions} занятий × ${fmtMoney(r.staff.ratePerSession)}</div>
+            <div style="font-size:1.4rem;font-weight:800;color:${color}">${r.totalSessions}</div>
+            <div style="font-size:.78rem;color:var(--muted)">занятий</div>
           </div>
         </div>
         <div class="report-card-sessions">${sessionLines}</div>
@@ -480,7 +479,7 @@ async function loadReport() {
     ${section('🎯 Коучи', coaches)}
     <div class="report-summary">
       <div><div class="rs-label">Месяц</div><div style="font-size:1rem;font-weight:600">${formatMonth(S.month)}</div></div>
-      <div style="text-align:right"><div class="rs-label">Общий ФОТ</div><div class="rs-total">${fmtMoney(data.grandTotal)}</div></div>
+      <div style="text-align:right"><div class="rs-label">Всего занятий</div><div class="rs-total">${data.report.reduce((s,r)=>s+r.totalSessions,0)}</div></div>
     </div>`;
 }
 
@@ -638,10 +637,6 @@ function staffForm(member) {
           <option value="engineer" ${member&&member.role==='engineer'?'selected':''}>⚙️ Инженер техподдержки</option>
           <option value="coach"    ${member&&member.role==='coach'?'selected':''}>🎯 Коуч</option>
         </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Ставка за занятие (₸)</label>
-        <input class="form-input" type="number" name="ratePerSession" value="${member?member.ratePerSession:5000}" min="0" required>
       </div>
       <div class="form-group">
         <label class="form-label">${member ? 'Новый пароль (пусто — не менять)' : 'Пароль'}</label>
@@ -973,7 +968,6 @@ async function handleStaffSubmit(e) {
   e.preventDefault();
   const form = e.target;
   const data = Object.fromEntries(new FormData(form));
-  data.ratePerSession = Number(data.ratePerSession);
   data.isReserve = data.isReserve === '1';
   if (!data.password) delete data.password;
 
