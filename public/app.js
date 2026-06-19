@@ -80,6 +80,8 @@ function loadSession() {
 }
 
 // ── State ─────────────────────────────────────────────────────────────────
+const IS_ADMIN = new URLSearchParams(window.location.search).has('admin');
+
 let S = {
   view: 'admin',
   user: { role: 'admin', name: 'Руководитель' },
@@ -210,15 +212,18 @@ function renderAdmin() {
     S.tab === 'comments' ? renderCommentsTab()  :
                            renderSettingsTab();
 
+  const subtitle = isCalendar ? 'Расписание' :
+    ({groups:'Группы',staff:'Сотрудники',report:'Отчёт',comments:'Комментарии',settings:'Настройки'}[S.tab]);
+
   return `
     <div class="page">
       <div class="header">
         ${!isCalendar ? `<button class="back-btn" data-action="go-tab" data-tab="calendar">← Назад</button>` : ''}
         <div>
           <div style="font-size:1.05rem;font-weight:600">Школа вайбкодинга</div>
-          <div class="subtitle">${isCalendar ? 'Расписание' : ({groups:'Группы',staff:'Сотрудники',report:'Отчёт',comments:'Комментарии',settings:'Настройки'}[S.tab])}</div>
+          <div class="subtitle">${subtitle}</div>
         </div>
-        ${isCalendar ? `<button class="btn btn-ghost btn-sm" data-action="open-menu" title="Меню">⚙️</button>` : ''}
+        ${IS_ADMIN && isCalendar ? `<button class="btn btn-ghost btn-sm" data-action="open-menu" title="Меню">⚙️</button>` : ''}
       </div>
       <div class="content">
         ${tabContent}
@@ -262,8 +267,8 @@ function renderCalendarTab() {
     }).join('');
 
     return `
-      <div class="cal-cell cal-clickable ${isToday ? 'cal-today' : ''} ${isPast ? 'cal-past' : ''}"
-           data-action="open-day" data-date="${dateStr}">
+      <div class="cal-cell ${IS_ADMIN ? 'cal-clickable' : ''} ${isToday ? 'cal-today' : ''} ${isPast ? 'cal-past' : ''}"
+           ${IS_ADMIN ? `data-action="open-day" data-date="${dateStr}"` : ''}>
         <div class="cal-day-num ${isToday ? 'cal-today-num' : ''}">${day}</div>
         ${cards}
       </div>`;
@@ -534,18 +539,19 @@ function openDayModal(date) {
           ${engineers.length ? `<div class="day-s-meta" style="color:var(--engineer)">⚙️ ${engineers.map(m=>m.name).join(', ')}</div>` : ''}
           ${coaches.length   ? `<div class="day-s-meta" style="color:var(--coach)">🎯 ${coaches.map(m=>m.name).join(', ')}</div>`   : ''}
         </div>
+        ${IS_ADMIN ? `
         <div style="display:flex;gap:4px;flex-shrink:0;align-items:flex-start">
           <button class="btn btn-sm btn-ghost" data-action="edit-session" data-id="${s.id}">✏️</button>
           <button class="btn btn-sm btn-danger" data-action="delete-session" data-id="${s.id}">🗑</button>
-        </div>
+        </div>` : ''}
       </div>`;
   }).join('');
 
   openModal(`
     <h2>📅 ${formatDate(date)}</h2>
     <div style="margin:12px 0">${cards}</div>
-    <button class="btn btn-primary" style="width:100%;justify-content:center"
-            data-action="add-session-for-date" data-date="${date}">+ Добавить занятие</button>
+    ${IS_ADMIN ? `<button class="btn btn-primary" style="width:100%;justify-content:center"
+            data-action="add-session-for-date" data-date="${date}">+ Добавить занятие</button>` : ''}
     <div class="form-actions" style="margin-top:8px">
       <button class="btn btn-ghost" data-action="close-modal">Закрыть</button>
     </div>`);
