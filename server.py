@@ -294,6 +294,25 @@ def get_report():
     return jsonify({'month': month, 'report': report, 'grandTotal': grand_total})
 
 
+@app.route('/health')
+def health():
+    return jsonify({'ok': True})
+
+
+def _start_keep_alive():
+    import threading, urllib.request
+    port = int(os.environ.get('PORT', 3001))
+    def loop():
+        while True:
+            time.sleep(4 * 60)
+            try:
+                urllib.request.urlopen(f'http://localhost:{port}/health', timeout=5)
+            except Exception:
+                pass
+    threading.Thread(target=loop, daemon=True).start()
+
+_start_keep_alive()
+
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 3001))
     print(f'\n🚀 Tabletime запущен: http://localhost:{port}\n')
