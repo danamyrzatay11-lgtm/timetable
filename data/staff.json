@@ -1,30 +1,30 @@
 [
   {
-    "id": "staff-1",
-    "name": "Инженер 1",
-    "role": "engineer",
-    "ratePerSession": 5000,
-    "password": "1234"
-  },
-  {
-    "id": "staff-2",
-    "name": "Инженер 2",
-    "role": "engineer",
-    "ratePerSession": 5000,
-    "password": "1234"
-  },
-  {
-    "id": "staff-3",
-    "name": "Коуч 1",
+    "id": "1780306054351l4mvl",
+    "name": "Жанна Ибраева",
     "role": "coach",
-    "ratePerSession": 7000,
+    "phone": "77017169473",
     "password": "1234"
   },
   {
-    "id": "staff-4",
-    "name": "Коуч 2",
+    "id": "1780307157628qtqmi",
+    "name": "Даурен Есеркепов",
+    "role": "engineer",
+    "phone": "",
+    "password": "1234"
+  },
+  {
+    "id": "17803071583523ju42",
+    "name": "Тогжан",
     "role": "coach",
-    "ratePerSession": 7000,
+    "phone": "",
+    "password": "1234"
+  },
+  {
+    "id": "1780307159087m2d2j",
+    "name": "Ролан",
+    "role": "coach",
+    "phone": "",
     "password": "1234"
   }
 ]
